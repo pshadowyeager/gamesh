@@ -1,0 +1,92 @@
+# ĐÂY LÀ CẤU HÌNH CỦA "MÁY CHỦ GAME" (Worker + Durable Object + KV + bí mật). Web tĩnh nằm ở Pages (xem ../wrangler.toml).
+# Deploy:   npx.cmd wrangler deploy -c do-worker/wrangler.toml
+name = "shadow-game"
+main = "../worker.js"
+compatibility_date = "2025-10-01"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[durable_objects.bindings]]
+name = "ELOBBY"
+class_name = "ELobby"
+
+[[durable_objects.bindings]]
+name = "EMATCH"
+class_name = "EMatch"
+
+[[durable_objects.bindings]]
+name = "SFROOM"
+class_name = "SFRoom"
+
+[[durable_objects.bindings]]
+name = "HROOM"
+class_name = "HRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+# game Elemental Arena (elem.js): sảnh + phòng đấu 1v1
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["ELobby", "EMatch"]
+
+# game Stick Fight online (sfroom.js): phòng chơi 2-4 người
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["SFRoom"]
+
+# game kinh dị Ngọn Nến Thứ Bảy (hroom.js): phòng co-op tối đa 4 người
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["HRoom"]
+
+# ───────────────────────────── CẤU HÌNH TÀI KHOẢN ─────────────────────────────
+[vars]
+# Email Google của CHỦ: đăng nhập Google bằng email này sẽ tự kích hoạt role [admin]
+OWNER_EMAIL = "pshadowyeager@gmail.com"
+# (tuỳ chọn) thêm email admin khác, cách nhau dấu phẩy:  ADMIN_EMAILS = "a@gmail.com,b@gmail.com"
+# OAuth Client ID kiểu "Web application" (…apps.googleusercontent.com).
+# Để trống thì nút "Đăng nhập Google" sẽ báo chưa cấu hình (đăng ký / đăng nhập thường vẫn dùng được).
+GOOGLE_CLIENT_ID = "397380912356-eolai9g2thmochjmqc1jtom32b8emf10.apps.googleusercontent.com"
+
+# ───────────────────────────── BOT DISCORD (chỉnh thông số game bằng lệnh /shadow) ─────────────────────────────
+# Xem HUONG-DAN-DISCORD.txt. Tất cả đều là ID công khai — KHÔNG cần giấu (token bot KHÔNG dán vào đây).
+DISCORD_PUBLIC_KEY = "d0e60a280016991b4182d2a9479d3aae627fe352c0b5deb1a5b95dea5924848b"        # Developer Portal → General Information → PUBLIC KEY (chuỗi 64 ký tự)
+DISCORD_GUILD_ID = "1566237204748042472"          # ID server Discord của bạn (chỉ server này được dùng lệnh)
+# (DISCORD_ADMIN_ROLE_IDS không còn dùng: quyền nay theo TÀI KHOẢN WEB đã liên kết (/link), không theo role Discord. Giữ dòng này cũng được.)
+DISCORD_ADMIN_ROLE_IDS = "1566238839012335697"
+# Cửa dự phòng cho chủ: ID Discord ở đây luôn là admin kể cả chưa /link. Muốn CHỈ cho admin đã liên kết thì để "" .
+DISCORD_ADMIN_USER_IDS = "1424379453164879953"
+# Kênh Discord nối chat với chat Global của game (vd #chat-web). Chuột phải kênh → Sao chép ID kênh. Để trống = tắt cầu nối chat.
+DISCORD_CHAT_CHANNEL_ID = "1566306972301787297"
+# Kênh Discord nhận thông báo kết quả các trận xếp hạng (vd #trận-đấu). Chuột phải kênh → Sao chép ID kênh. Để trống = tắt.
+DISCORD_MATCH_CHANNEL_ID = "1566394740713193492"
+# (Token bot KHÔNG để ở đây — đặt bằng lệnh:  npx wrangler secret put DISCORD_BOT_TOKEN )
+
+# ───────────────────────────── AI GEMINI (/ask + tag bot) · NGÂN HÀNG XU (/bank) ─────────────────────────────
+# Khóa Gemini KHÔNG dán vào đây — tự lấy ở https://aistudio.google.com/apikey rồi đặt bằng lệnh:  npx wrangler secret put GEMINI_API_KEY
+# Chưa đặt khóa = AI tắt (các lệnh khác vẫn chạy). Bot cần bật "Message Content Intent" (Developer Portal → Bot) để nghe tag.
+ GEMINI_PROXY_URL = "https://gemini-proxy.pshadowyeager.workers.dev"   # Worker chuyển tiếp Gemini (thư mục gemini-proxy) — sửa lỗi "User location is not supported"
+ AI_DEBUG = "1"                          # TẠM: bot kèm lý do lỗi Gemini trong tin trả lời (xóa dòng này khi đã sửa xong)
+ GEMINI_MODEL = "gemini-3.1-flash-lite"      # (tuỳ chọn) đổi mô hình; không đặt thì bot tự chọn mô hình Flash hiện hành
+ DISCORD_BOT_ALWAYS_ON = "0"              # bot online 24/7 để tag hỏi AI bất cứ lúc nào: MẶC ĐỊNH BẬT khi có GEMINI_API_KEY (tốn ~11.000 GB-s/ngày thời gian chạy Durable Object, vừa trong hạn mức miễn phí 13.000). Đặt "0" = chỉ online khi có người mở web.
+# DISCORD_BANK_ADMIN_ONLY = "1"           # chỉ CHỦ WEB được /bank send (mặc định: mọi người đã liên kết đều chuyển được xu của mình)
+
+# ───────────────────────────── PHÂN QUYỀN DISCORD (xem roles.js) ─────────────────────────────
+# Chủ web = ID Discord trong AI_OWNER_IDS (mặc định 1424379453164879953) / DISCORD_ADMIN_USER_IDS, HOẶC tài khoản web đã /link có email OWNER_EMAIL (pshadowyeager@gmail.com).
+# Chủ web dùng /role grant để trao admin / quản lí (có thể kèm thời hạn), /role revoke để thu hồi, /relink user:@ để kiểm tra / sửa quyền một người.
+# (tuỳ chọn) nhiều ID chủ cách nhau dấu phẩy:  AI_OWNER_IDS = "1424379453164879953,ID_KHAC"
+# (tuỳ chọn) NHIỀU khóa Gemini để bot xoay vòng khi hết lượt (đặt dạng secret, cách nhau dấu phẩy):  npx wrangler secret put GEMINI_API_KEYS
+# Tải game bằng zip: khóa Gemini RIÊNG nhập ngay trên web (Xưởng Game AI → ⚙ Cài đặt AI → 🔑 Khóa Gemini của máy chủ, chỉ admin). Không cần wrangler. (Tuỳ chọn: secret GEMINI_GAME_KEY / GEMINI_GAME_KEYS)
+# (tuỳ chọn) GEMINI_GAME_MODEL = "gemini-3.8-flash"   # mô hình ưu tiên cho việc phân tích game zip
+#   Hoặc thêm khóa ngay trong Discord bằng /gemini add (chủ web). Admin xem danh sách (đã che khóa) bằng /gemini list.
+
+# KV lưu tài khoản + chat. Tạo bằng:   npx wrangler kv namespace create KV
+# rồi BỎ dấu # ở 3 dòng dưới và dán id vừa nhận được vào.
+# (Chưa có KV: web vẫn chạy nhưng tài khoản/chat chỉ nằm trong RAM, mất khi máy chủ khởi động lại.)
+[[kv_namespaces]]
+binding = "KV"
+id = "d9bac2ec689b4c64a29985f8a57a1fd2"

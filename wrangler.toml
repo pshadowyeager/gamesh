@@ -1,0 +1,38 @@
+# CẤU HÌNH CLOUDFLARE PAGES (web: gamesh.pages.dev)
+# Deploy web:   npx.cmd wrangler pages deploy
+# (Máy chủ game — Durable Object, KV, bí mật — nằm ở Worker "shadow-game", cấu hình trong do-worker/wrangler.toml.
+#  Phải deploy Worker đó TRƯỚC 1 lần:  npx.cmd wrangler deploy -c do-worker/wrangler.toml )
+name = "gamesh"
+pages_build_output_dir = "./public"
+compatibility_date = "2025-10-01"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+script_name = "shadow-game"
+
+[[durable_objects.bindings]]
+name = "ELOBBY"
+class_name = "ELobby"
+script_name = "shadow-game"
+
+[[durable_objects.bindings]]
+name = "EMATCH"
+class_name = "EMatch"
+script_name = "shadow-game"
+
+[[durable_objects.bindings]]
+name = "SFROOM"
+class_name = "SFRoom"
+script_name = "shadow-game"
+
+[[durable_objects.bindings]]
+name = "HROOM"
+class_name = "HRoom"
+script_name = "shadow-game"
+
+# --- Model Hsin.vrm (300MB) nằm trong kho R2 vì Pages chỉ cho 25MB/file. Xem public/models/README.txt ---
+# Sau khi đã chạy:  npx.cmd wrangler r2 bucket create shadow-models   thì BỎ dấu # 3 dòng dưới rồi deploy Pages:
+# [[r2_buckets]]
+# binding = "MODELS"
+# bucket_name = "shadow-models"

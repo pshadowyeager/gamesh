@@ -1,0 +1,8 @@
+# Worker chuyển tiếp Gemini. Deploy:  npx.cmd wrangler deploy -c gemini-proxy/wrangler.toml
+name = "gemini-proxy"
+main = "worker.js"
+compatibility_date = "2025-10-01"
+
+# Chạy gần vùng AWS us-east-1 (Mỹ) — Google hỗ trợ vùng này. Khóa bí mật đặt bằng:  npx.cmd wrangler secret put PROXY_KEY -c gemini-proxy/wrangler.toml
+[placement]
+region = "aws:us-east-1"

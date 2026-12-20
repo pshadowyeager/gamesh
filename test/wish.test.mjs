@@ -1,0 +1,11 @@
+import { gzReview } from '../gamezip.js';
+import assert from 'node:assert';
+const seen = []; 
+const fetch = async (u, init) => { seen.push({ u, b: JSON.parse(init.body) }); return { ok: true, status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ adult: false, summary: 'x', genre: 'g', controls: 'c', wish_done: 'Đã đổi nền tối', issues: [], patches: [{ find: 'BG1', replace: 'BG2' }] }) }] } }] }) }; };
+const files = new Map([['index.html', { path: 'index.html', data: new Uint8Array(10) }]]);
+const r = await gzReview({ env: {}, keys: ['k'.repeat(30)], html: '<html><body>BG1</body></html>', entry: 'index.html', files, meta: { t: 'G', d: 'desc desc desc' }, wish: 'đổi nền tối', fetch, log() {} });
+assert.ok(r.ok, JSON.stringify(r)); assert.ok(r.html.includes('BG2'));
+assert.match(seen[0].u, /gemini-4-hydrogen/);
+assert.match(seen[0].b.contents[0].parts[0].text, /YÊU CẦU CHỈNH SỬA[\s\S]*đổi nền tối/);
+assert.equal(r.rep.wishDone, 'Đã đổi nền tối'); assert.equal(seen[0].b.generationConfig.thinkingConfig.thinkingLevel, 'low');
+console.log('wish: ok, model đầu tiên =', seen[0].u.match(/models\/([^:]+)/)[1]);
